@@ -182,16 +182,18 @@ The call is excluded from the overall-winner and best-active-hedge labels (Step 
 
 ### 5.1 Computed Base-Case Values
 
-At `S_T = S0_in = 1.1157`, placeholder inputs — the regression checkpoint for Stage 3, recomputed at Stage 4.
+At `S_T = S0_in = 1.0975`, live Stage 4 inputs (20 Nov 2026; `F0_in` = 1.1653, the bank's original quote) — the regression checkpoint, recomputed from the Stage 3 placeholder values and verified by hand.
 
 | Strategy | USD Proceeds (Receivable) | USD Outlay (Payable) | Hedge Profit vs. No Hedge |
 |----------|--------------------------:|---------------------:|--------------------------:|
-| No hedge | $3,235,530 | n/a | — |
-| Forward | $3,379,370 | n/a | +$143,840 |
-| Money market | $3,245,721 | n/a | +$10,191 |
-| Option (put) | $3,192,462 | n/a | −$43,068 |
+| No hedge | $3,182,750 | n/a | — |
+| Forward | $3,379,370 | n/a | +$196,620 |
+| Money market | $3,193,563 | n/a | +$10,813 |
+| Option (put) | $3,139,667 | n/a | −$43,083 |
 
-Check figures: `DF_USD` 1.010280 · `DF_FC` 1.007108 · EUR borrowed 2,879,532 · USD at spot $3,212,694 · `F_IMPLIED` 1.1192 · `PARITY_GAP` $133,649 · premium paid $42,630 · `FV_PREM_PUT` −$43,068 · `USD_FLOOR_PUT` $3,192,462 · `BREAKEVEN_PUT_FWD` 1.1802 · call premium paid $57,710 · `FV_PREM_CALL` −$58,303 · `USD_CALL` at `S_T = S0_in` $3,177,227 (comparison only).
+Check figures: `DF_USD` 1.010618 · `DF_FC` 1.007197 · EUR borrowed 2,879,279 · USD at spot $3,160,009 · `F_IMPLIED` 1.1012 · `PARITY_GAP` $185,807 · premium paid $42,630 · `FV_PREM_PUT` −$43,083 · `USD_FLOOR_PUT` $3,139,667 · `BREAKEVEN_PUT_FWD` 1.1802 · call premium paid $57,710 · `FV_PREM_CALL` −$58,323 · `USD_CALL` at `S_T = S0_in` $3,124,427 (comparison only).
+
+Stage 3 placeholder values, for reference (spot 1.1157, `R_USD` 4.0669%, `R_FC` 2.812%): no hedge $3,235,530 · forward $3,379,370 · money market $3,245,721 · put $3,192,462 · `PARITY_GAP` $133,649.
 
 These base-case values and check figures are what the build contract calls the "§7 check figures." The Checks tab (§5.2) tests each one.
 
@@ -300,4 +302,4 @@ Failing checks stay visible as FAIL; no check is ever hard-coded or overridden t
 | 0.4 | 2026-11-13 | Vanessa Louie | Aligned with the build contract: ten contract named ranges with exact Inputs cells; strikes as `=S0_in` formulas; fill-color legend (yellow inputs, blue assumptions, gray final outputs, green every other formula); call calculated for comparison only, with `CALL_NET` payoff and `USD_CALL` proceeds; `STEP_FRAC` (C15) and `FWD_SOURCE` toggle (C16) as named inputs, with `F_USED` feeding `USD_FWD` and `BREAKEVEN_PUT_FWD` while the parity check stays on `F0_in`; provenance moved to a single Cover block; added the Checks tab (§5.2) with yellow reference Expected values |
 | 0.5 | 2026-11-13 | Vanessa Louie | Documented the Stage 3 build decisions: five blue `TOL_*` named tolerances (`Inputs!C17`–`C21`, including `TOL_EXACT` = 0); extra §2.2 names (`EUR_BORROWED`, `USD_AT_SPOT`, `PARITY_GAP_PCT`, `PREM_PUT_USD`, `PREM_CALL_USD`); constancy and grid checks split into 2 and 3 Checks rows; separate "Extended grid: put break-even vs forward" chart; "Put intrinsic payoff" reference column; formula-built grid index `i`; "Legend-Key" tab name; green MoneyMarket parity cell; fixed 1.05 chart x-axis minimum (§6.2 item 6); `build-model.ps1` added to rebuild the workbook |
 | 0.6 | 2026-11-20 | Vanessa Louie | Removed the forward-source toggle: `FWD_SOURCE` (`Inputs!C16`) and `F_USED` are gone, so `USD_FWD` and `BREAKEVEN_PUT_FWD` read `F0_in` directly; the Stage 4 source for `F0_in` is the bank's quote, or a requote from the bank. `build-model.ps1` and `model.xlsx` rebuilt to match; Checks tab results unchanged (26 PASS, 1 FAIL: parity). `Inputs!C16` is left empty |
-| 0.7 | 2026-11-20 | Vanessa Louie | Stage 4 structural fixes after loading live inputs: Cover provenance block now records the live sources (Yahoo Finance spot, 20 Nov 2026 22:29:46 GMT; Term SOFR and Euribor from global-rates.com, rate date 19 Nov 2026, accessed about 13:00 HST 20 Nov 2026; `F0_in` stays the bank's quote); chart x-axes switched from a fixed 1.05 minimum to automatic; extension block widened to +6% to +8% so the extended chart reaches the live break-even. §5.1 figures and the Checks Expected values are not yet updated: they wait for the hand recomputation |
+| 0.7 | 2026-11-20 | Vanessa Louie | Stage 4 structural fixes after loading live inputs: Cover provenance block now records the live sources (Yahoo Finance spot, 20 Nov 2026 22:29:46 GMT; Term SOFR and Euribor from global-rates.com, rate date 19 Nov 2026, accessed about 13:00 HST 20 Nov 2026; `F0_in` stays the bank's quote); chart x-axes switched from a fixed 1.05 minimum to automatic; extension block widened to +6% to +8% so the extended chart reaches the live break-even. §5.1 figures and the Checks Expected values recomputed for the live inputs and verified by hand (Checks: 26 PASS, 1 FAIL: parity) |
