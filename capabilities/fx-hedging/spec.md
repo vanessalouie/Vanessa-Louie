@@ -13,8 +13,8 @@
 | **Created by** | Vanessa Louie |
 | **Updated by** | Vanessa Louie |
 | **Date Created** | 2026-11-06 |
-| **Date Updated** | 2026-11-20 |
-| **Version** | 0.7 |
+| **Date Updated** | 2026-12-02 |
+| **Version** | 0.8 |
 | **LLM Used** (optional) | Claude: helped fit my draft to the course template and recomputed the check figures; I reviewed every figure and wrote the model review (§6.1–6.2). v0.4: Claude drafted the edits from my build-contract decisions. v0.5: Claude built the workbook and documented the build decisions I approved. v0.6: Claude drafted the toggle-removal edits I specified and rebuilt the workbook |
 | **Role** | Treasury Analyst |
 | **Audience** | CFO |
@@ -78,7 +78,7 @@ All inputs are workbook **named ranges** on the Inputs tab. The ten marked **Con
 - **Horizon:** single maturity, `T_DAYS = 91`.
 - **Day-count basis:** simple interest, `r × T_DAYS / BASIS`. 3-month SOFR and 3-month Euribor are both ACT/360, so the single `BASIS = 360` is exact and no `BASIS_USD` / `BASIS_FC` split is needed.
 - **Parity:** the money-market hedge should replicate the forward under covered interest-rate parity (CIP). At Stage 4, a gap larger than rounding is a finding about the inputs, not a model error.
-- **Known placeholder problem:** the scenario's 1.1653 forward sits about 4% above the CIP-implied forward at current spot and rates (1.1192), so the parity check is expected to fail at placeholders. This is recorded, not hidden, and Stage 4 resolves it.
+- **Bank quote vs. CIP (resolved at Stage 4):** the scenario's 1.1653 forward sat about 4.1% above the CIP-implied forward at the Stage 2 placeholders (1.1192) and 5.82% above it at the live 20 Nov 2026 inputs (1.1012), so the parity check failed. This was recorded, not hidden. The bank requoted 1.1007 on 2026-11-20, −0.048% vs. CIP, and the parity check now passes.
 - **Option premium:** paid upfront in USD, quoted per 1 EUR (no contract multiplier), a **negative cash flow** carried forward at `R_USD`.
 - **Excluded from the base case:** counterparty and credit risk, transaction costs and bid-ask spreads, tax and accounting treatment.
 - **Scenario construction:** `S_T` varies deterministically across a grid; no probabilities and no volatility model.
@@ -108,7 +108,7 @@ Named-range pseudocode for the **receivable**; each numbered sub-step lives in i
 
 Then `F_IMPLIED` = `S0_in × DF_USD / DF_FC` and `PARITY_GAP` = `FC_AMT × F0_in − USD_MM` (USD and % of `USD_MM`).
 
-> **Parity check:** `USD_MM ≈ USD_FWD` within 0.05% once Stage 4 inputs are live. With the placeholder forward, a gap of about 4.1% ($133,649) is expected and must be flagged, not fixed.
+> **Parity check:** `USD_MM ≈ USD_FWD` within 0.05%. With the bank's original 1.1653 quote, the gap at the live Stage 4 inputs was 5.82% ($185,807); it was flagged, not fixed. With the bank's 2026-11-20 requote (1.1007), the gap is −$1,533 (−0.048%) and the check passes.
 
 ### Step 4 — Option hedge (floor with upside)
 
@@ -168,7 +168,7 @@ The call is excluded from the overall-winner and best-active-hedge labels (Step 
 | Input | Source | Date |
 |-------|--------|------|
 | `S0_in` | Yahoo Finance EURUSD=X, delayed quote taken after the 17:00 New York close (https://finance.yahoo.com/quote/EURUSD=X/) | 20 Nov 2026 22:29:46 GMT |
-| `F0_in` | Bank's quote: the scenario's 91-day forward (no requote received) | Scenario |
+| `F0_in` | Bank requote, 91-day forward (replaces the scenario's 1.1653 quote, which sat 5.82% above the CIP-implied forward) | Bank requote, 2026-11-20 |
 | `R_USD` | 3-month CME Term SOFR, global-rates.com (https://www.global-rates.com/en/); latest available at access | Rate date 19 Nov 2026; accessed about 13:00 HST 20 Nov 2026 (23:00 GMT) |
 | `R_FC` | 3-month Euribor, global-rates.com (https://www.global-rates.com/en/); latest available at access | Rate date 19 Nov 2026; accessed about 13:00 HST 20 Nov 2026 (23:00 GMT) |
 
@@ -182,16 +182,18 @@ The call is excluded from the overall-winner and best-active-hedge labels (Step 
 
 ### 5.1 Computed Base-Case Values
 
-At `S_T = S0_in = 1.0975`, live Stage 4 inputs (20 Nov 2026; `F0_in` = 1.1653, the bank's original quote) — the regression checkpoint, recomputed from the Stage 3 placeholder values and verified by hand.
+At `S_T = S0_in = 1.0975`, live Stage 4 inputs (20 Nov 2026; `F0_in` = 1.1007, the bank's requote of 2026-11-20) — the regression checkpoint, verified by hand.
 
 | Strategy | USD Proceeds (Receivable) | USD Outlay (Payable) | Hedge Profit vs. No Hedge |
 |----------|--------------------------:|---------------------:|--------------------------:|
 | No hedge | $3,182,750 | n/a | — |
-| Forward | $3,379,370 | n/a | +$196,620 |
+| Forward | $3,192,030 | n/a | +$9,280 |
 | Money market | $3,193,563 | n/a | +$10,813 |
 | Option (put) | $3,139,667 | n/a | −$43,083 |
 
-Check figures: `DF_USD` 1.010618 · `DF_FC` 1.007197 · EUR borrowed 2,879,279 · USD at spot $3,160,009 · `F_IMPLIED` 1.1012 · `PARITY_GAP` $185,807 · premium paid $42,630 · `FV_PREM_PUT` −$43,083 · `USD_FLOOR_PUT` $3,139,667 · `BREAKEVEN_PUT_FWD` 1.1802 · call premium paid $57,710 · `FV_PREM_CALL` −$58,323 · `USD_CALL` at `S_T = S0_in` $3,124,427 (comparison only).
+Check figures: `DF_USD` 1.010618 · `DF_FC` 1.007197 · EUR borrowed 2,879,279 · USD at spot $3,160,009 · `F_IMPLIED` 1.1012 · `PARITY_GAP` −$1,533 (−0.048%, within `TOL_PARITY`) · premium paid $42,630 · `FV_PREM_PUT` −$43,083 · `USD_FLOOR_PUT` $3,139,667 · `BREAKEVEN_PUT_FWD` 1.1156 · call premium paid $57,710 · `FV_PREM_CALL` −$58,323 · `USD_CALL` at `S_T = S0_in` $3,124,427 (comparison only).
+
+With the bank's original quote (`F0_in` = 1.1653), the forward-based figures were: forward $3,379,370 (+$196,620) · `PARITY_GAP` $185,807 (5.82%, parity FAIL) · `BREAKEVEN_PUT_FWD` 1.1802.
 
 Stage 3 placeholder values, for reference (spot 1.1157, `R_USD` 4.0669%, `R_FC` 2.812%): no hedge $3,235,530 · forward $3,379,370 · money market $3,245,721 · put $3,192,462 · `PARITY_GAP` $133,649.
 
@@ -244,17 +246,18 @@ Failing checks stay visible as FAIL; no check is ever hard-coded or overridden t
    - **Consequence for the break-even:** the put-versus-forward break-even is about 1.1802 against the placeholder forward, but about 1.1341 against the money-market proceeds. The Stage 1 hypothesis of "near 1.18" depends on the stale quote.
    - **Action item (Stage 3):** add a forward-source toggle in the Inputs tab to choose between the quoted forward and `F_IMPLIED`. The parity check must always run against the quoted forward, so the toggle cannot hide the gap.
    - **Action item (Stage 4):** replace the placeholder with a live forward or the CIP-implied one, and comment on the gap. Until then, label every forward-based output as a placeholder, and do not base the Stage 5 recommendation on it.
-2. **Spot is intraday, not a close.** 1.1157 was an intraday level on November 6. **Action item:** replace it with the close, then recompute the strikes and the base-case and check figures in §5.1.
-3. **The two rates are different benchmarks.** 3-month Term SOFR is a secured rate and 3-month Euribor is an unsecured one, and neither is exactly 91 days or the firm's own borrowing cost. Part of any parity gap could come from this mismatch. **Action item:** record the benchmarks in the Notes tab and test the sensitivity to them at Stage 4.
-4. **The grid does not reach the break-even.** The ±5% grid (about 1.0599 to 1.1715) stops short of `BREAKEVEN_PUT_FWD` (about 1.1802, roughly +5.8% above spot). **Action item:** add optional +6% and +7% rows in a separate extension block below the 11-row core grid (excluded from the grid check in §6.3), and state the break-even in the output summary, so the CFO can see how large a euro rally the put needs to beat the forward. The primary chart plots only the 11-row core grid; a second, smaller chart titled "Extended grid: put break-even vs forward" plots all 13 rows with `BREAKEVEN_PUT_FWD` marked.
+   - **Status (Stage 4):** resolved. The toggle was removed on instructor feedback (v0.6), so `F0_in` is always the bank's quote. At the live 20 Nov 2026 inputs the original quote sat 5.82% ($185,807) above CIP, so I asked the bank for a requote. The bank requoted 1.1007 on 2026-11-20 (v0.8), and the parity check passes (−0.048%).
+2. **Spot is intraday, not a close.** 1.1157 was an intraday level on November 6. **Action item:** replace it with the close, then recompute the strikes and the base-case and check figures in §5.1. **Status (Stage 4):** resolved. Spot is 1.0975 (Yahoo Finance EURUSD=X, 20 Nov 2026 22:29:46 GMT, after the New York close); the strikes and §5.1 were recomputed.
+3. **The two rates are different benchmarks.** 3-month Term SOFR is a secured rate and 3-month Euribor is an unsecured one, and neither is exactly 91 days or the firm's own borrowing cost. Part of any parity gap could come from this mismatch. **Action item:** record the benchmarks in the Notes tab and test the sensitivity to them at Stage 4. **Status (Stage 4):** partly done. The benchmarks and the secured/unsecured difference are documented in the market-data memo (§3), with a rough sensitivity: a 0.25-point change in the rate gap moves the implied forward by about 0.0007 (about $2,000). Not yet added to the Notes tab.
+4. **The grid does not reach the break-even.** The ±5% grid (about 1.0599 to 1.1715) stops short of `BREAKEVEN_PUT_FWD` (about 1.1802, roughly +5.8% above spot). **Action item:** add optional +6% and +7% rows in a separate extension block below the 11-row core grid (excluded from the grid check in §6.3), and state the break-even in the output summary, so the CFO can see how large a euro rally the put needs to beat the forward. The primary chart plots only the 11-row core grid; a second, smaller chart titled "Extended grid: put break-even vs forward" plots all 13 rows with `BREAKEVEN_PUT_FWD` marked. **Status (Stage 4):** with the original quote at the live spot, the break-even was 1.1802 (+7.53%), beyond +7%, so the extension block was widened to +6% to +8% (v0.7). With the bank's requote, the break-even is 1.1156 (+1.65%), inside the core grid.
 5. **Frictions and fixed premiums are not modeled.** Net proceeds assume no bid-ask spreads or borrowing premiums, and option premiums are fixed scenario inputs, so they do not adjust if implied volatility changes. **Action item:** add optional cost inputs if time allows, and state both as limitations in the Stage 5 memo (see §8).
-6. **The chart x-axes have a fixed minimum.** Both sensitivity charts start the x-axis at a typed 1.05, which is a chart setting, not a formula. **Action item (Stage 4):** if the live spot moves far from 1.1157, re-check that the full grid still shows on both charts and reset the minimum if needed.
+6. **The chart x-axes have a fixed minimum.** Both sensitivity charts start the x-axis at a typed 1.05, which is a chart setting, not a formula. **Action item (Stage 4):** if the live spot moves far from 1.1157, re-check that the full grid still shows on both charts and reset the minimum if needed. **Status (Stage 4):** resolved. The fixed minimum cut off the 1.0426 grid row at the live spot, so both charts now use automatic x-axis bounds (v0.7).
 
 ### 6.3 Auditability Checklist (validation rules)
 
 - [ ] Every input has a standardized named range from §2.1
 - [ ] Every formula in §4 uses named ranges — no cell addresses in the logic
-- [ ] **Parity check:** money-market hedge ties to forward hedge within 0.05% — expected to **fail** at placeholders (≈4.1%), must pass with Stage 4 inputs
+- [ ] **Parity check:** money-market hedge ties to forward hedge within 0.05% — expected to **fail** at placeholders (≈4.1%), must pass with Stage 4 inputs Stage 4: fails with the original quote (5.82%), passes with the bank's 2026-11-20 requote (−0.048%).
 - [ ] **Kink check:** put payoff at `S_T = K_PUT` equals `K_PUT × FC_AMT + FV_PREM_PUT` ($3,192,462)
 - [ ] **Constancy check (2 rows):** forward and money-market proceeds each do not change across the grid (`TOL_EXACT`)
 - [ ] **Grid check (3 rows):** the core grid has exactly 11 rows and its middle row equals `S0_in` (`TOL_EXACT`), and it is symmetric around `S0_in` (`TOL_RATE`, because of floating-point rounding); it is driven by `STEP_FRAC`
@@ -268,12 +271,12 @@ Failing checks stay visible as FAIL; no check is ever hard-coded or overridden t
 
 ## 7. Sensitivity Plan
 
-- **Grid:** `S_T_grid` spans `S0_in × (1 ± 5%)` in `STEP_FRAC` = 1% increments → 11 rows, 1.0599 to 1.1715, baseline at 1.1157.
+- **Grid:** `S_T_grid` spans `S0_in × (1 ± 5%)` in `STEP_FRAC` = 1% increments → 11 rows, 1.0426 to 1.1524, baseline at the live Stage 4 spot 1.0975 (Stage 2 placeholders: 1.0599 to 1.1715 around 1.1157).
 - **Strategies plotted:** no hedge, forward, money market, put.
-- **Primary chart:** plots only the 11-row core grid. Line chart, `S_T` on the x-axis, USD proceeds on the y-axis. Forward and money-market lines are flat; no hedge is a straight upward line; the put is flat at $3,192,462 up to `K_PUT`, then rises with a kink at the strike.
+- **Primary chart:** plots only the 11-row core grid. Line chart, `S_T` on the x-axis, USD proceeds on the y-axis. Forward and money-market lines are flat; no hedge is a straight upward line; the put is flat at $3,139,667 up to `K_PUT`, then rises with a kink at the strike.
 - **Chart x-axis:** both charts leave the x-axis bounds on automatic, so the full grid stays visible when `S0_in` changes. The fixed 1.05 minimum used at Stage 3 cut off the bottom grid row (1.0426) at the live Stage 4 spot.
 - **Secondary table:** hedge profit vs. no hedge for each strategy.
-- **Testing the Stage 1 hypothesis (put break-even near 1.18):** `BREAKEVEN_PUT_FWD` ≈ 1.1802 needs a 5.8% euro rise in 91 days, beyond the top grid row (1.1715). The strategy summary reports the break-even and the required move, and a second, smaller chart titled "Extended grid: put break-even vs forward" plots all 14 rows (core grid plus a +6% to +8% extension block; the +8% row was added at Stage 4 because the live break-even sits beyond +7%) with `BREAKEVEN_PUT_FWD` marked as a point at (`BREAKEVEN_PUT_FWD`, `USD_FWD`), where the put's proceeds equal the forward's.
+- **Testing the Stage 1 hypothesis (put break-even near 1.18):** with the bank's original 1.1653 quote, `BREAKEVEN_PUT_FWD` was 1.1802, a 7.53% euro rise at the live spot and beyond the core grid, so the extension block was widened to +6% to +8% (v0.7). With the bank's requote (1.1007), the break-even is 1.1156, a 1.65% rise, inside the core grid: the "near 1.18" hypothesis depended on the stale quote. The strategy summary reports the break-even and the required move, and a second, smaller chart titled "Extended grid: put break-even vs forward" plots all 14 rows (core grid plus the +6% to +8% extension block) with `BREAKEVEN_PUT_FWD` marked as a point at (`BREAKEVEN_PUT_FWD`, `USD_FWD`), where the put's proceeds equal the forward's.
 - **What the chart should communicate:** the trade-off between **certainty** (forward / money market, flat lines), **optionality** (the put's kink, paid for by the premium), and **naked exposure** (no hedge, unbounded on both sides).
 
 ---
@@ -286,7 +289,7 @@ Failing checks stay visible as FAIL; no check is ever hard-coded or overridden t
 - Implied-volatility-based option pricing (premia are scenario inputs, not Black-Scholes outputs)
 - Accounting treatment (ASC 815 / IFRS 9 hedge accounting)
 - Multi-currency or multi-horizon portfolio effects
-- A live forward quote: `F0_in` is a stale placeholder until Stage 4
+- A refreshed forward: `F0_in` is the bank's 2026-11-20 requote and does not update if spot or rates move
 
 **Next steps — later stages will:** (a) build the workbook with AI help, using §4 as the instruction block and §6.2 as the improvement brief (Stage 3); (b) replace the placeholders with live data and the bank's quote, or a requote from the bank, commenting on the gap (Stage 4); (c) verify the model independently before the memo — a separate LLM run, a hand recomputation of the forward, money-market, and put figures, and a check of `F_IMPLIED` against a published bank quote, investigating any figure that differs by more than 0.5%; and (d) translate the sensitivity evidence into the Stage 5 decision memo to the CFO.
 
@@ -303,3 +306,4 @@ Failing checks stay visible as FAIL; no check is ever hard-coded or overridden t
 | 0.5 | 2026-11-13 | Vanessa Louie | Documented the Stage 3 build decisions: five blue `TOL_*` named tolerances (`Inputs!C17`–`C21`, including `TOL_EXACT` = 0); extra §2.2 names (`EUR_BORROWED`, `USD_AT_SPOT`, `PARITY_GAP_PCT`, `PREM_PUT_USD`, `PREM_CALL_USD`); constancy and grid checks split into 2 and 3 Checks rows; separate "Extended grid: put break-even vs forward" chart; "Put intrinsic payoff" reference column; formula-built grid index `i`; "Legend-Key" tab name; green MoneyMarket parity cell; fixed 1.05 chart x-axis minimum (§6.2 item 6); `build-model.ps1` added to rebuild the workbook |
 | 0.6 | 2026-11-20 | Vanessa Louie | Removed the forward-source toggle: `FWD_SOURCE` (`Inputs!C16`) and `F_USED` are gone, so `USD_FWD` and `BREAKEVEN_PUT_FWD` read `F0_in` directly; the Stage 4 source for `F0_in` is the bank's quote, or a requote from the bank. `build-model.ps1` and `model.xlsx` rebuilt to match; Checks tab results unchanged (26 PASS, 1 FAIL: parity). `Inputs!C16` is left empty |
 | 0.7 | 2026-11-20 | Vanessa Louie | Stage 4 structural fixes after loading live inputs: Cover provenance block now records the live sources (Yahoo Finance spot, 20 Nov 2026 22:29:46 GMT; Term SOFR and Euribor from global-rates.com, rate date 19 Nov 2026, accessed about 13:00 HST 20 Nov 2026; `F0_in` stays the bank's quote); chart x-axes switched from a fixed 1.05 minimum to automatic; extension block widened to +6% to +8% so the extended chart reaches the live break-even. §5.1 figures and the Checks Expected values recomputed for the live inputs and verified by hand (Checks: 26 PASS, 1 FAIL: parity) |
+| 0.8 | 2026-12-02 | Vanessa Louie | Bank requote: `F0_in` = 1.1007 (bank requote, 2026-11-20), replacing the scenario's 1.1653, which sat 5.82% above the CIP-implied forward; requote requested by email, and the instructor confirmed 3-month rates for the 91-day tenor. §5.1 forward figures, Cover provenance block, Notes tab, `build-model.ps1` and `model.xlsx` updated; no formula changed. Checks: 27 PASS, 0 FAIL (parity gap −0.048% vs. 0.05% tolerance). Brought §3, the §4 parity note, §6.3 and §7 up to date, and added Stage 4 status lines to §6.2 items 1–4 and 6 (the original review text is kept) |

@@ -52,7 +52,7 @@ try {
   $cover = @(
     @('Scenario', 'Scenario 34: erp-software. EUR 2,900,000 receivable from a Dutch retailer, settling in 91 days'),
     @('Author',   'Vanessa Louie'),
-    @('Version',  'Workbook built from spec v0.7 (capabilities/fx-hedging/spec.md), live Stage 4 inputs'),
+    @('Version',  'Workbook built from spec v0.8 (capabilities/fx-hedging/spec.md), live Stage 4 inputs'),
     @('Date',     '2026-11-20'),
     @('Purpose',  'Compare no hedge, forward, money-market, and put hedges for the receivable; the call is shown for comparison only.')
   )
@@ -63,7 +63,7 @@ try {
   Put $c 'A11' 'Input'; Put $c 'B11' 'Source'; Put $c 'C11' 'Date'; Header $c 'A11:C11'
   $prov = @(
     @('S0_in',  'Yahoo Finance EURUSD=X, delayed quote taken after the 17:00 New York close (https://finance.yahoo.com/quote/EURUSD=X/)', '20 Nov 2026 22:29:46 GMT'),
-    @('F0_in',  "Bank's quote: the scenario's 91-day forward (no requote received)", 'Scenario'),
+    @('F0_in',  "Bank requote, 91-day forward (replaces the scenario's 1.1653 quote, which sat 5.82% above the CIP-implied forward)", 'Bank requote, 2026-11-20'),
     @('R_USD',  '3-month CME Term SOFR, global-rates.com (https://www.global-rates.com/en/); latest available at access', 'Rate date 19 Nov 2026; accessed about 13:00 HST 20 Nov 2026 (23:00 GMT)'),
     @('R_FC',   '3-month Euribor, global-rates.com (https://www.global-rates.com/en/); latest available at access', 'Rate date 19 Nov 2026; accessed about 13:00 HST 20 Nov 2026 (23:00 GMT)')
   )
@@ -90,7 +90,7 @@ try {
   $rows = @(
     @(4,  'FC_AMT',     'EUR receivable',                                2900000,    $FMT_EUR,  $YELLOW, 'EUR',              'Fixed by scenario'),
     @(5,  'S0_in',      'Spot at inception',                             1.0975,     $FMT_RATE, $YELLOW, 'USD per EUR',      '=Cover!B12&" ("&Cover!C12&")"'),
-    @(6,  'F0_in',      '91-day forward (quoted)',                       1.1653,     $FMT_RATE, $YELLOW, 'USD per EUR',      '=Cover!B13&" ("&Cover!C13&")"'),
+    @(6,  'F0_in',      '91-day forward (quoted)',                       1.1007,     $FMT_RATE, $YELLOW, 'USD per EUR',      '=Cover!B13&" ("&Cover!C13&")"'),
     @(7,  'R_USD',      'USD rate to settlement',                        0.0420063,  $FMT_PCT,  $YELLOW, 'Annual, ACT/360',  '=Cover!B14&" ("&Cover!C14&")"'),
     @(8,  'R_FC',       'EUR rate to settlement',                        0.02847,    $FMT_PCT,  $YELLOW, 'Annual, ACT/360',  '=Cover!B15&" ("&Cover!C15&")"'),
     @(9,  'T_DAYS',     'Days to settlement',                            91,         '0',       $YELLOW, 'Days',             'Fixed by scenario'),
@@ -284,10 +284,10 @@ try {
     @('Grid: centre row equals S0_in (median - S0_in)',                  0,        '=MEDIAN(S_T_grid)-S0_in',                     'TOL_EXACT',  $FMT_RATE),
     @('Grid: symmetric about S0_in ((min + max)/2 - S0_in)',             0,        '=AVERAGE(MIN(S_T_grid),MAX(S_T_grid))-S0_in', 'TOL_RATE',   $FMT_RATE),
     @('§5.1 Base case: No hedge',                                        3182750,  '=Sensitivity!E10',                            'TOL_USD',    $FMT_USD),
-    @('§5.1 Base case: Forward',                                         3379370,  '=Sensitivity!E11',                            'TOL_USD',    $FMT_USD),
+    @('§5.1 Base case: Forward',                                         3192030,  '=Sensitivity!E11',                            'TOL_USD',    $FMT_USD),
     @('§5.1 Base case: Money market',                                    3193563,  '=Sensitivity!E12',                            'TOL_USD',    $FMT_USD),
     @('§5.1 Base case: Option (put)',                                    3139667,  '=Sensitivity!E13',                            'TOL_USD',    $FMT_USD),
-    @('§5.1 Hedge profit: Forward',                                      196620,   "=INDEX(Sensitivity!H20:H30,$base)",           'TOL_USD',    $FMT_USD),
+    @('§5.1 Hedge profit: Forward',                                      9280,     "=INDEX(Sensitivity!H20:H30,$base)",           'TOL_USD',    $FMT_USD),
     @('§5.1 Hedge profit: Money market',                                 10813,    "=INDEX(Sensitivity!I20:I30,$base)",           'TOL_USD',    $FMT_USD),
     @('§5.1 Hedge profit: Option (put)',                                 -43083,   "=INDEX(Sensitivity!J20:J30,$base)",           'TOL_USD',    $FMT_USD),
     @('§5.1 DF_USD',                                                     1.010618, '=DF_USD',                                     'TOL_FACTOR', $FMT_DF),
@@ -295,11 +295,11 @@ try {
     @('§5.1 EUR borrowed',                                               2879279,  '=EUR_BORROWED',                               'TOL_USD',    $FMT_EUR),
     @('§5.1 USD at spot',                                                3160009,  '=USD_AT_SPOT',                                'TOL_USD',    $FMT_USD),
     @('§5.1 F_IMPLIED',                                                  1.1012,   '=F_IMPLIED',                                  'TOL_RATE',   $FMT_RATE),
-    @('§5.1 PARITY_GAP (USD)',                                           185807,   '=PARITY_GAP',                                 'TOL_USD',    $FMT_USD),
+    @('§5.1 PARITY_GAP (USD)',                                           -1533,    '=PARITY_GAP',                                 'TOL_USD',    $FMT_USD),
     @('§5.1 Put premium paid',                                           42630,    '=PREM_PUT_USD',                               'TOL_USD',    $FMT_USD),
     @('§5.1 FV_PREM_PUT',                                                -43083,   '=FV_PREM_PUT',                                'TOL_USD',    $FMT_USD),
     @('§5.1 USD_FLOOR_PUT',                                              3139667,  '=USD_FLOOR_PUT',                              'TOL_USD',    $FMT_USD),
-    @('§5.1 BREAKEVEN_PUT_FWD',                                          1.1802,   '=BREAKEVEN_PUT_FWD',                          'TOL_RATE',   $FMT_RATE),
+    @('§5.1 BREAKEVEN_PUT_FWD',                                          1.1156,   '=BREAKEVEN_PUT_FWD',                          'TOL_RATE',   $FMT_RATE),
     @('§5.1 Call premium paid',                                          57710,    '=PREM_CALL_USD',                              'TOL_USD',    $FMT_USD),
     @('§5.1 FV_PREM_CALL',                                               -58323,   '=FV_PREM_CALL',                               'TOL_USD',    $FMT_USD),
     @('§5.1 USD_CALL at S_T = S0_in (comparison only)',                  3124427,  "=INDEX(USD_CALL,$base)",                      'TOL_USD',    $FMT_USD)
@@ -328,12 +328,12 @@ try {
     'Horizon: single maturity, T_DAYS = 91.',
     'Day count: simple interest, r x T_DAYS / BASIS. 3-month Term SOFR and 3-month Euribor are both ACT/360, so BASIS = 360 is exact.',
     'Parity: the money-market hedge should replicate the forward under covered interest parity. A gap larger than rounding is a finding about the inputs.',
-    'Bank quote vs. CIP: at the live 20 Nov 2026 inputs, the bank''s forward sits well above the CIP-implied forward, so the parity check shows FAIL. This is a finding about the quote, not a model error; see MoneyMarket!C10:C12.',
+    'Bank quote vs. CIP: the scenario''s original forward (1.1653) sat 5.82% above the CIP-implied forward at the live 20 Nov 2026 inputs, so the bank was asked for a requote. The requote (1.1007, 2026-11-20) is within TOL_PARITY of CIP; see MoneyMarket!C10:C12.',
     'Option premiums are paid upfront in USD per 1 EUR (no multiplier), treated as negative cash flows carried forward at R_USD.',
     'The call is calculated for comparison only; it does not hedge a EUR receivable and is excluded from the winner labels.',
     'Excluded: counterparty and credit risk, transaction costs and bid-ask spreads, tax and hedge accounting.',
     'Scenario construction: S_T varies deterministically across the grid; no probabilities and no volatility model.',
-    'Limitations: static full-notional hedge; premiums are scenario inputs, not model prices; forward is the bank''s quote and does not match CIP at live inputs.'
+    'Limitations: static full-notional hedge; premiums are scenario inputs, not model prices; forward is the bank''s 2026-11-20 requote.'
   )
   for ($i = 0; $i -lt $notes.Count; $i++) { Put $nt "A$(4 + $i)" ("- " + $notes[$i]) }
   $nt.Columns.Item(1).ColumnWidth = 150
