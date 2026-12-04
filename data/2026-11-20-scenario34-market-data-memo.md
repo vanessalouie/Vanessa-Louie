@@ -5,7 +5,7 @@
 | Author | Vanessa Louie |
 | Date | 2026-11-20 |
 | Workbook | capabilities/fx-hedging/model.xlsx (built from spec v0.8) |
-| Forward requote | 1.1007 USD/EUR, bank requote dated 2026-11-23 (requested by email on 2026-11-20) |
+| Forward requote | 1.1007 USD/EUR, bank requote dated 2026-11-20, received 2026-11-23 (requested by email on 2026-11-20) |
 | Data retrieved | 20 Nov 2026, about 12:30–13:00 HST (22:30–23:00 GMT) |
 
 ## 1. Purpose
