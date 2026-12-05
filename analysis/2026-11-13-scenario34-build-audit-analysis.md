@@ -70,19 +70,68 @@ The workbook was generated from my spec and audited against the seven-item build
 
 ## My hands-on verification in Excel
 
-<!-- FILL IN before committing: replace each [ ] with what you actually saw. -->
-
 | # | What I checked | Result |
 |---|---|---|
-| 1 | Name Manager: all ten contract names at `Inputs!C4–C14` | [ ] |
-| 2 | `K_PUT` (C11) formula bar shows `=S0_in` | [ ] |
-| 3 | Show Formulas (Ctrl + `) on Forward, MoneyMarket, Option, Sensitivity: no typed numbers in green or gray cells | [ ] |
-| 4 | Changed `S0_in` to 1.12: strikes, sensitivity table, both charts and Checks tab updated (then undone) | [ ] |
-| 5 | Checks tab: 26 PASS, parity FAIL at 4.12% | [ ] |
-| 6 | Option tab: put proceeds floor at $3,192,462 at low S_T | [ ] |
-| 7 | Charts: forward and money market flat, put kinks at 1.1157, marker at the crossing | [ ] |
-| 8 | Cover: provenance block with "Indicative placeholder" label | [ ] |
-| 9 | Fill colors match the Legend-Key tab | [ ] |
+| 1 | Name Manager: all ten contract names at `Inputs!C4–C14` | ✓ All ten present, one per cell from C4 (`FC_AMT`) to C14 (`PREM_CALL`); C10 is `BASIS`, an extra |
+| 2 | `K_PUT` (C11) formula bar shows `=S0_in` | ✓ Formula bar shows `=S0_in`; value 1.1157 |
+| 3 | Show Formulas (Ctrl + `) on Forward, MoneyMarket, Option, Sensitivity: no typed numbers in green or gray cells | ✓ Every green and gray cell shows a formula; no typed numbers |
+| 4 | Changed `S0_in` to 1.12: strikes, sensitivity table, both charts and Checks tab updated (then undone) | ✓ At 1.12: strikes became 1.1200, the grid re-centered, both charts moved, Checks changed; Ctrl+Z restored 1.1157 |
+| 5 | Checks tab: 26 PASS, parity FAIL at 4.12% | ✓ Checks failing = 1; parity FAIL at 4.12%; 26 PASS |
+| 6 | Option tab: put proceeds floor at $3,192,462 at low S_T | ✓ $3,192,462 in all six rows from 1.0599 to 1.1157; rises above the strike to $3,354,238 at 1.1715 |
+| 7 | Charts: forward and money market flat, put kinks at 1.1157, marker at the crossing | ✓ Forward and money market flat; put flat, then rising from 1.1157; marker at about 1.1802 on the second chart |
+| 8 | Cover: provenance block with "Indicative placeholder" label | ✓ "Indicative placeholder, replaced at Stage 4." above PrimeXBT (6 Nov) and global-rates.com (5 Nov) |
+| 9 | Fill colors match the Legend-Key tab | ✓ All yellow, blue, green and gray match the legend |
+
+---
+
+## How far is 1.1802?
+
+### 1. How far is the break-even from spot?
+
+At Stage 3, spot was 1.1157. Break-even ÷ spot = 1.1802 / 1.1157 = +5.78%. The euro has to rise almost 6% in 91 days before the put beats the forward.
+
+The extended grid shows where it crosses:
+
+| Row | S_T    | Put        | Forward    | Put − Forward |
+|-----|--------|------------|------------|---------------|
+| +5% | 1.1715 | $3,354,238 | $3,379,370 | −$25,132      |
+| +6% | 1.1826 | $3,386,594 | $3,379,370 | +$7,224       |
+| +7% | 1.1938 | $3,418,949 | $3,379,370 | +$39,579      |
+
+The put trails at +5% and leads at +6%, so the crossing sits between them, at 1.1802. The same break-even comes out of the premium directly: (3,379,370 + 43,068) / €2,900,000 ≈ 1.1802.
+
+### 2. How likely is a move that far in three months?
+
+Volatility measures how much a currency typically moves in a year, as a percentage. EURUSD's annual volatility is usually around 6–8%. Scaling to three months: √(91/365) ≈ 0.50, so a typical 3-month move is about 3–4%. A 5.78% rise is roughly 1.5–1.9 typical moves. Under a normal model:
+
+| Annual volatility | Typical 3-month move | Chance of +5.78% or more |
+|-------------------|----------------------|--------------------------|
+| 6%                | 3.0%                 | ~3%                      |
+| 7%                | 3.5%                 | ~5%                      |
+| 8%                | 4.0%                 | ~8%                      |
+
+The volatility can also be backed out of the put's own price. An at-the-money put costs about 0.4 × spot × σ × √t. The put is at the money by design (`K_PUT = S0_in` = 1.1157), so 0.0147 ≈ 0.4 × 1.1157 × σ × 0.50, which gives σ ≈ 6.6%. At that volatility the chance is about 4%, or roughly 1 in 20.
+
+### 3. What does that say about the $43,068 premium?
+
+At Stage 3, the $43,068 premium buys a put that beats the forward only about 5% of the time. The other ~95% of the time, the forward pays more. Against the forward, the premium buys very little; its real value is protection compared with staying unhedged.
+
+The premium looked that poor almost entirely because of the stale 1.1653 quote. Against the 1.1192 fair forward, that quote made the Stage 3 forward look about $134k (4.1%) too generous. The Stage 4 bank requote shows the difference:
+
+|                       | Stage 3 (stale quote) | Stage 4 (bank requote) |
+|-----------------------|-----------------------|------------------------|
+| Spot                  | 1.1157                | 1.0975                 |
+| Break-even            | 1.1802                | 1.1156                 |
+| Euro rise needed      | +5.78%                | +1.65%                 |
+| Chance (σ ≈ 7%)       | ~5%                   | ~32%                   |
+
+With a correctly priced forward, the put wins about 1 time in 3, not 1 in 20. That makes the premium a real trade-off: $43k for a floor plus a meaningful chance of beating the forward.
+
+### Caveats
+
+- The normal model is simplified: it ignores drift and fat tails (large moves happen more often than the bell curve predicts).
+- The ~6.6% volatility is backed out of a scenario premium, not a live market quote.
+- These odds show the order of magnitude ("1 in 20" vs. "1 in 3"), not exact percentages.
 
 ---
 
