@@ -1,1 +1,1 @@
-The reccomendation and reasoning behind the decision that are written after the work.
+The recommendation and reasoning behind the decision that are written after the work.

@@ -1,1 +1,1 @@
-The scope and hyposthesis that are written before the work.
+The scope and hypothesis that are written before the work.
